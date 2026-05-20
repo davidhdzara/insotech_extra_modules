@@ -1,0 +1,120 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&family=Open+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+// Namespace for InSoTech Premium Layout styling
+.o_report_layout_insotech {
+    font-family: 'Open Sans', sans-serif !important;
+    color: #2D2D2D !important;
+    
+    // Brand design color tokens v2.0
+    --primary: #003498;
+    --primary-accessible: #0079AD;
+    --accent: #00A3EB;
+    --neutral-dark: #2D2D2D;
+    --neutral-light: #F8F9FA;
+    
+    h1, h2, h3, h4, h5, h6 {
+        font-family: 'Montserrat', sans-serif !important;
+        color: #003498 !important;
+        font-weight: 700 !important;
+    }
+    
+    // Global text settings
+    p, span, div, li, td {
+        font-family: 'Open Sans', sans-serif !important;
+    }
+    
+    // Elegant Zebra-Striped Table Styling
+    table.table {
+        font-size: 12px !important;
+        border-collapse: collapse !important;
+        width: 100% !important;
+        margin-bottom: 20px !important;
+        
+        thead {
+            tr {
+                th {
+                    font-family: 'Montserrat', sans-serif !important;
+                    font-weight: 700 !important;
+                    background-color: #F8F9FA !important;
+                    color: #003498 !important;
+                    border-bottom: 2px solid #00A3EB !important;
+                    border-top: none !important;
+                    padding: 8px 10px !important;
+                    text-transform: uppercase;
+                    font-size: 11px;
+                    letter-spacing: 0.5px;
+                }
+            }
+        }
+        
+        tbody {
+            tr {
+                // Sutil zebra-striping
+                &:nth-of-type(even) {
+                    background-color: #F9FAFB !important;
+                }
+                
+                td {
+                    border-top: 1px solid #E5E7EB !important;
+                    border-bottom: 1px solid #E5E7EB !important;
+                    padding: 8px 10px !important;
+                    vertical-align: middle !important;
+                    
+                    // Technical / Numeric data using JetBrains Mono
+                    &.text-end, 
+                    &.o_price_total, 
+                    span.price, 
+                    .text-nowrap {
+                        font-family: 'JetBrains Mono', monospace !important;
+                        font-weight: 500 !important;
+                        font-size: 11.5px !important;
+                        color: #1F2937 !important;
+                    }
+                }
+            }
+        }
+    }
+    
+    // Subtotal and calculations section styling
+    .row {
+        #total {
+            table {
+                tr {
+                    td {
+                        border-top: 1px solid #E5E7EB !important;
+                        padding: 6px 10px !important;
+                        
+                        &.o_subtotal, &.o_total {
+                            font-family: 'JetBrains Mono', monospace !important;
+                            font-weight: 500 !important;
+                        }
+                    }
+                    
+                    &.o_total_row {
+                        td {
+                            border-top: 2px solid #003498 !important;
+                            border-bottom: 2px solid #003498 !important;
+                            background-color: #F6F8FC !important;
+                            font-weight: 700 !important;
+                            color: #003498 !important;
+                            
+                            strong, span {
+                                font-family: 'Montserrat', sans-serif !important;
+                                font-weight: 700 !important;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    // Dynamic badges (e.g. status)
+    .badge {
+        font-family: 'Montserrat', sans-serif !important;
+        font-weight: 700 !important;
+        font-size: 10px !important;
+        padding: 4px 8px !important;
+        border-radius: 4px !important;
+    }
+}

@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="external_layout_insotech">
+        <!-- Header -->
+        <div t-attf-class="o_company_#{company.id}_layout header" class="o_report_layout_insotech_header" style="font-family: 'Open Sans', sans-serif;">
+            <div class="row align-items-center mb-2">
+                <div class="col-6">
+                    <img t-if="company.logo" class="o_company_logo" t-att-src="image_data_uri(company.logo)" alt="Logo" style="max-height: 55px; max-width: 170px; object-fit: contain;"/>
+                </div>
+                <div class="col-6 text-end">
+                    <!-- Co-branding Odoo Partner badge -->
+                    <div style="display: inline-block; vertical-align: middle;">
+                        <span style="font-family: 'Open Sans', sans-serif; font-size: 10px; font-weight: 700; color: #714B67; text-transform: uppercase; letter-spacing: 1.5px; border-right: 1px solid #D1D5DB; padding-right: 12px; margin-right: 12px; vertical-align: middle;">Official Partner</span>
+                        <span style="font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 18px; color: #714B67; vertical-align: middle; letter-spacing: -0.5px;">odoo</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Diagonal Brand Gradient Bar -->
+            <div style="height: 3px; background: linear-gradient(135deg, #00A3EB 0%, #003498 100%); width: 100%; margin-top: 8px; margin-bottom: 12px; border-radius: 2px;"/>
+
+            <div class="row" style="font-size: 12px; color: #2D2D2D;">
+                <div class="col-6">
+                    <!-- Dynamic Document Title (e.g. Invoice, Quote) -->
+                    <h4 t-if="o and 'state' in o" class="mb-0" style="font-family: 'Montserrat', sans-serif; color: #003498; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;" t-out="o.name"/>
+                </div>
+                <div class="col-6 text-end" name="company_address">
+                    <ul class="list-unstyled mb-0" name="company_address_list" style="line-height: 1.4;">
+                        <li t-if="company.is_company_details_empty">
+                            <span t-field="company.partner_id" t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": true}'/>
+                        </li>
+                        <li t-else="">
+                            <span t-field="company.company_details"/>
+                        </li>
+                        <li t-if="company.vat">
+                            <t t-esc="company.country_id.vat_label or 'Tax ID'"/>: <span t-field="company.vat"/>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Body / Content -->
+        <t t-set="layout_background_url"
+           t-value="'data:image/png;base64,%s' % company.layout_background_image.decode('utf-8') if company.layout_background_image and company.layout_background == 'Custom' else
+                '/base/static/img/demo_logo_report.png' if company.layout_background == 'Demo logo' else ''" />
+        <div t-attf-class="o_company_#{company.id}_layout article o_report_layout_insotech o_table_striped o_snail_mail {{'o_report_layout_background' if company.layout_background != 'Blank' else ''}}"
+             t-attf-style="{{ 'background-image: url(%s);' % layout_background_url if layout_background_url else '' }}"
+             t-att-data-oe-model="o and o._name"
+             t-att-data-oe-id="o and o.id"
+             t-att-data-oe-lang="o and o.env.context.get('lang')"
+             style="font-family: 'Open Sans', sans-serif; color: #2D2D2D;">
+            <t t-call="web.address_layout"/>
+            <t t-out="0"/>
+        </div>
+
+        <!-- Footer -->
+        <div t-attf-class="footer o_company_#{company.id}_layout {{report_type != 'pdf' and 'mt-auto'}}" class="o_report_layout_insotech_footer" style="font-family: 'Open Sans', sans-serif; border-top: 1px solid #E5E7EB; padding-top: 10px; font-size: 11px; color: #2D2D2D;">
+            <div class="row align-items-center">
+                <div class="col-4 text-start">
+                    <span t-field="company.name" class="fw-bold" style="color: #003498; font-family: 'Montserrat', sans-serif; font-size: 12px;"/>
+                    <div style="font-size: 10px; color: #6B7280; margin-top: 2px;">
+                        <span t-field="company.street"/> <span t-if="company.street2">, <span t-field="company.street2"/></span>
+                        <br/>
+                        <span t-field="company.city"/>, <span t-field="company.country_id.name"/>
+                    </div>
+                </div>
+                <div class="col-4 text-center">
+                    <div class="fw-bold" style="color: #003498; font-family: 'Montserrat', sans-serif; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase;">
+                        <span t-if="company.report_header" t-field="company.report_header"/>
+                        <span t-else="">Reinventa • Automatiza • Evoluciona</span>
+                    </div>
+                    <div t-if="report_type == 'pdf'" class="text-muted mt-1" style="font-size: 10px;">
+                        Pág. <span class="page"/> / <span class="topage"/>
+                    </div>
+                </div>
+                <div class="col-4 text-end" style="color: #4B5563;">
+                    <div class="mb-1" t-if="company.phone">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#0079AD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-phone" style="vertical-align: -1px; margin-right: 4px;">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                        </svg>
+                        <span t-field="company.phone"/>
+                    </div>
+                    <div class="mb-1" t-if="company.email">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#0079AD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-mail" style="vertical-align: -1px; margin-right: 4px;">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                            <polyline points="22,6 12,13 2,6"/>
+                        </svg>
+                        <span t-field="company.email"/>
+                    </div>
+                    <div t-if="company.website">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#0079AD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-globe" style="vertical-align: -1px; margin-right: 4px;">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="2" y1="12" x2="22" y2="12"/>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                        </svg>
+                        <span t-field="company.website"/>
+                    </div>
+                </div>
+            </div>
+            <div t-if="report_type == 'pdf' and display_name_in_footer" class="text-center text-muted mt-2" style="font-size: 9px; font-weight: 500;">
+                <span t-out="o.name"/>
+            </div>
+        </div>
+    </template>
+</odoo>
