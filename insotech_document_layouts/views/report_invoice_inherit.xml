@@ -1,0 +1,648 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================
+         InSoTech Premium Invoice Layout v4 — COMPLETE
+         Técnica: Redirect layout (guapante) + CSS inline + XPath.
+
+         Secciones:
+         1. Redirect a external_layout_invoice (sin h2/address/company_right)
+         2. CSS inline para todo el styling
+         3. Bloque empresa IZQ + FACTURA DE VENTA DER
+         4. Vendedor / Cliente
+         5. #informations (estilizado, + MONEDA)
+         6. Tabla líneas (blue header)
+         7. Totales (blue bar)
+         8. DATOS BANCARIOS + NOTAS Y CONDICIONES
+         9. ELABORÓ Y AUTORIZA / RECIBIDO POR
+         ============================================================ -->
+
+    <template id="report_invoice_document_inherit"
+              inherit_id="account.report_invoice_document"
+              priority="50">
+
+        <!-- NOTA: No se puede hacer redirect del t-call en la vista combinada.
+             En su lugar, CSS oculta h2, address_layout, y company_address. -->
+
+        <!-- ═══════════════════════════════════════════════════════
+             STEP 1: CSS INLINE
+             ═══════════════════════════════════════════════════════ -->
+        <xpath expr="//table[@name='invoice_line_table']" position="before">
+            <style type="text/css">
+                /* ══════════════════════════════════════
+                   OCULTAR ELEMENTOS NATIVOS
+                   ══════════════════════════════════════ */
+
+                /* Address blocks del invoice template (ya no necesarios) */
+                div[name="address_not_same_as_shipping"],
+                div[name="address_same_as_shipping"],
+                div[name="no_shipping"] { display: none !important; }
+
+                /* h2 "Borrador de factura" del external_layout (en .article) */
+                .o_report_layout_insotech > h2 { display: none !important; }
+
+                /* address_layout (MEDIPIEL nativo) del external_layout (en .article) */
+                .o_report_layout_insotech > .row { display: none !important; }
+
+                /* .row padre de los address blocks del invoice template
+                   (viene como hijo directo de t-call, antes de .invoice_main) */
+                .page > .row { display: none !important; }
+
+                /* #informations nativo (FECHA, ORIGEN, REFERENCIA, etc.)
+                   Ya tenemos nuestro o_ist_dates + o_ist_partes */
+                #informations { display: none !important; }
+                .page #informations { display: none !important; }
+                div#informations.row.mb-4 { display: none !important; }
+
+                /* Campos colombianos de l10n_co_advanced
+                   (NIT emisor, tipo org, régimen, adquiriente) */
+                .page.mb-4 > div.mb-3:not(.o_ist_header_block):not(.o_ist_dates):not(.o_ist_partes) { display: none !important; }
+                .page.mb-4 > div.mb-2:not([id^="o_ist"]) { display: none !important; }
+
+                /* Ocultar titulo_valor_footer de l10n_co (duplicado) */
+                #titulo_valor_footer { display: none !important; }
+
+                /* Ocultar #payment_term nativo (referencia pago, narración, fiscal notes)
+                   Ya mostramos narration en nuestro bloque Notas y Condiciones */
+                #payment_term { display: none !important; }
+
+                /* Ocultar "Total amount in words" nativo */
+                #right-elements > .mb-2 { display: none !important; }
+
+                /* ══════════════════════════════════════
+                   DIAN COMPLEMENT (#complement)
+                   QR + Resolución + CUFE + Firma
+                   ══════════════════════════════════════ */
+                #complement {
+                    font-size: 9px !important;
+                    border: 1px solid #E5E7EB !important;
+                    border-left: 3px solid #003498 !important;
+                    padding: 12px 14px !important;
+                    margin-top: 15px !important;
+                    margin-bottom: 10px !important;
+                    background: #FAFBFC !important;
+                    line-height: 1.6 !important;
+                }
+                /* QR Code container */
+                #complement .col-4 {
+                    text-align: center !important;
+                    padding-right: 12px !important;
+                }
+                #complement .col-4 img {
+                    max-width: 120px !important;
+                    border: 1px solid #E5E7EB !important;
+                    padding: 4px !important;
+                    background: white !important;
+                }
+                /* Info list */
+                #complement ul {
+                    list-style: none !important;
+                    padding-left: 0 !important;
+                    margin: 0 !important;
+                }
+                #complement ul li {
+                    font-family: 'Open Sans', sans-serif !important;
+                    font-size: 8.5px !important;
+                    color: #4B5563 !important;
+                    padding: 2px 0 !important;
+                    line-height: 1.5 !important;
+                }
+                #complement ul li span {
+                    color: #2D2D2D !important;
+                    font-weight: 500 !important;
+                }
+                /* CUFE row */
+                #complement .row:last-child ul li:first-child {
+                    font-family: 'JetBrains Mono', monospace !important;
+                    font-size: 7px !important;
+                    word-break: break-all !important;
+                    color: #6B7280 !important;
+                    background: #F3F4F6 !important;
+                    padding: 6px 8px !important;
+                    border-radius: 3px !important;
+                    margin-bottom: 4px !important;
+                }
+                #complement .row:last-child ul li:first-child span {
+                    font-family: 'JetBrains Mono', monospace !important;
+                    font-size: 7px !important;
+                    color: #003498 !important;
+                    font-weight: 600 !important;
+                }
+                /* Signing/issuing dates */
+                #complement .row:last-child ul li {
+                    font-size: 8px !important;
+                    color: #8F8F8F !important;
+                }
+                /* Section title */
+                #complement .col-8 > div {
+                    margin: 0 !important;
+                }
+
+                /* ══════════════════════════════════════
+                   BLOQUE SUPERIOR: Empresa + FACTURA
+                   ══════════════════════════════════════ */
+                .o_ist_header_block {
+                    display: table;
+                    width: 100%;
+                    margin-bottom: 12px;
+                }
+                .o_ist_header_left {
+                    display: table-cell;
+                    width: 55%;
+                    vertical-align: top;
+                }
+                .o_ist_header_right {
+                    display: table-cell;
+                    width: 45%;
+                    text-align: right;
+                    vertical-align: top;
+                }
+                .o_ist_co_name {
+                    font-family: 'Montserrat', sans-serif;
+                    font-size: 14px;
+                    font-weight: 700;
+                    color: #2D2D2D;
+                    margin-bottom: 4px;
+                }
+                .o_ist_co_data {
+                    font-family: 'Open Sans', sans-serif;
+                    font-size: 9px;
+                    color: #6B7280;
+                    line-height: 1.8;
+                }
+                .o_ist_co_data strong {
+                    color: #2D2D2D;
+                    font-weight: 600;
+                }
+                .o_ist_tipo1 {
+                    font-family: 'Montserrat', sans-serif;
+                    font-size: 28px;
+                    font-weight: 900;
+                    color: #003498;
+                    letter-spacing: -0.02em;
+                    line-height: 1;
+                }
+                .o_ist_tipo2 {
+                    font-family: 'Montserrat', sans-serif;
+                    font-size: 18px;
+                    font-weight: 800;
+                    color: #00A3EB;
+                    line-height: 1.2;
+                }
+                .o_ist_docnum {
+                    font-family: 'JetBrains Mono', monospace;
+                    font-size: 11px;
+                    color: #6B7280;
+                    margin-top: 4px;
+                }
+                .o_ist_dian {
+                    font-family: 'JetBrains Mono', monospace;
+                    font-size: 8px;
+                    color: #8F8F8F;
+                    margin-top: 3px;
+                    line-height: 1.5;
+                }
+
+                /* ══════════════════════════════════════
+                   FECHA GRID (custom date row)
+                   ══════════════════════════════════════ */
+                .o_ist_dates {
+                    display: table !important;
+                    width: 100% !important;
+                    border-collapse: collapse !important;
+                    margin-bottom: 10px !important;
+                    border: 1px solid #E5E7EB !important;
+                    border-left: 3px solid #003498 !important;
+                }
+                .o_ist_dates_cell {
+                    display: table-cell !important;
+                    padding: 8px 12px !important;
+                    border-right: 1px solid #E5E7EB !important;
+                    vertical-align: top !important;
+                }
+                .o_ist_dates_label {
+                    font-family: 'Montserrat', sans-serif;
+                    font-weight: 700;
+                    font-size: 8px;
+                    text-transform: uppercase;
+                    letter-spacing: 0.15em;
+                    color: #8F8F8F;
+                    display: block;
+                    margin-bottom: 3px;
+                }
+                .o_ist_dates_value {
+                    font-family: 'JetBrains Mono', monospace;
+                    font-size: 11px;
+                    font-weight: 500;
+                    color: #2D2D2D;
+                }
+
+                /* ══════════════════════════════════════
+                   VENDEDOR / CLIENTE
+                   ══════════════════════════════════════ */
+                .o_ist_partes {
+                    display: table !important;
+                    width: 100% !important;
+                    border-collapse: collapse !important;
+                    margin-bottom: 10px !important;
+                }
+                .o_ist_parte {
+                    display: table-cell !important;
+                    width: 50% !important;
+                    padding: 10px 12px !important;
+                    border: 1px solid #E5E7EB !important;
+                    vertical-align: top !important;
+                }
+                .o_ist_plabel {
+                    font-family: 'Montserrat', sans-serif;
+                    font-size: 8px;
+                    font-weight: 700;
+                    letter-spacing: 0.18em;
+                    text-transform: uppercase;
+                    color: #003498;
+                    margin-bottom: 6px;
+                }
+                .o_ist_pname {
+                    font-family: 'Montserrat', sans-serif;
+                    font-size: 12px;
+                    font-weight: 700;
+                    color: #2D2D2D;
+                    margin-bottom: 3px;
+                }
+                .o_ist_pdata {
+                    font-size: 10px;
+                    color: #8F8F8F;
+                    line-height: 1.7;
+                }
+                .o_ist_pdata strong {
+                    color: #2D2D2D;
+                    font-weight: 600;
+                }
+
+
+                /* ══════════════════════════════════════
+                   TABLE HEADER — BLUE
+                   ══════════════════════════════════════ */
+                table.o_main_table thead tr {
+                    background-color: #003498 !important;
+                }
+                table.o_main_table thead th {
+                    font-family: 'Montserrat', sans-serif !important;
+                    font-size: 8.5px !important;
+                    font-weight: 700 !important;
+                    letter-spacing: 0.12em !important;
+                    text-transform: uppercase !important;
+                    color: #FFFFFF !important;
+                    padding: 9px 10px !important;
+                    border: none !important;
+                    background-color: #003498 !important;
+                }
+                table.o_main_table thead th span {
+                    color: #FFFFFF !important;
+                }
+
+                /* ══════════════════════════════════════
+                   TABLE BODY — ultra compacto
+                   ══════════════════════════════════════ */
+                table.o_main_table tbody tr:nth-child(even) td {
+                    background-color: #F9FAFB !important;
+                }
+                table.o_main_table tbody td {
+                    font-size: 9.5px !important;
+                    padding: 4px 6px !important;
+                    border-bottom: 1px solid #E5E7EB !important;
+                    line-height: 1.4 !important;
+                }
+                table.o_main_table tbody td.text-end {
+                    font-family: 'JetBrains Mono', monospace !important;
+                    font-size: 9.5px !important;
+                }
+                /* Reducir header de tabla también */
+                table.o_main_table thead th {
+                    padding: 6px 6px !important;
+                }
+
+                /* ══════════════════════════════════════
+                   TOTALS — selectores ultra simples
+                   ══════════════════════════════════════ */
+                tr.o_subtotal td, tr.o_taxes td {
+                    font-size: 10px !important;
+                    border-bottom: 1px solid #E5E7EB !important;
+                    padding: 5px 10px !important;
+                }
+                tr.o_subtotal td.text-end, tr.o_taxes td.text-end {
+                    font-family: 'JetBrains Mono', monospace !important;
+                }
+                /* TOTAL ROW — webkit-text-fill-color para wkhtmltopdf */
+                tr.o_total td {
+                    background: #003498 !important;
+                    background-color: #003498 !important;
+                    color: white !important;
+                    -webkit-text-fill-color: white !important;
+                    font-weight: 700 !important;
+                    font-size: 12px !important;
+                    padding: 8px 12px !important;
+                    border: none !important;
+                }
+                tr.o_total td strong,
+                tr.o_total td span,
+                tr.o_total td * {
+                    color: white !important;
+                    -webkit-text-fill-color: white !important;
+                }
+                tr.o_total td.text-end strong {
+                    font-family: 'JetBrains Mono', monospace !important;
+                    font-size: 13px !important;
+                    color: white !important;
+                    -webkit-text-fill-color: white !important;
+                }
+
+                /* ══════════════════════════════════════
+                   DATOS BANCARIOS + NOTAS
+                   ══════════════════════════════════════ */
+                .o_ist_footer_block {
+                    display: table;
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-top: 15px;
+                    margin-bottom: 15px;
+                }
+                .o_ist_footer_cell {
+                    display: table-cell;
+                    width: 50%;
+                    padding: 12px 14px;
+                    border: 1px solid #E5E7EB;
+                    vertical-align: top;
+                }
+                .o_ist_footer_title {
+                    font-family: 'Montserrat', sans-serif;
+                    font-size: 9px;
+                    font-weight: 700;
+                    letter-spacing: 0.15em;
+                    text-transform: uppercase;
+                    color: #003498;
+                    margin-bottom: 8px;
+                }
+                .o_ist_footer_data {
+                    font-size: 10px;
+                    color: #6B7280;
+                    line-height: 1.8;
+                }
+                .o_ist_footer_data strong {
+                    color: #2D2D2D;
+                    font-weight: 600;
+                }
+
+
+            </style>
+        </xpath>
+
+        <!-- ═══════════════════════════════════════════════════════
+             STEP 2: HIDE ADDRESS BLOCKS (XPath backup)
+             ═══════════════════════════════════════════════════════ -->
+        <xpath expr="//div[@name='address_not_same_as_shipping']" position="attributes">
+            <attribute name="style">display:none !important;</attribute>
+        </xpath>
+        <xpath expr="//div[@name='address_same_as_shipping']" position="attributes">
+            <attribute name="style">display:none !important;</attribute>
+        </xpath>
+        <xpath expr="//div[@name='no_shipping']" position="attributes">
+            <attribute name="style">display:none !important;</attribute>
+        </xpath>
+        <!-- Ocultar #informations nativo (ya tenemos o_ist_dates + o_ist_partes) -->
+        <xpath expr="//div[@id='informations']" position="attributes">
+            <attribute name="style">display:none !important;</attribute>
+        </xpath>
+
+        <!-- ═══════════════════════════════════════════════════════
+             STEP 3: EMPRESA + FACTURA + FECHAS + VENDEDOR/CLIENTE
+             Todo inyectado ANTES de #informations
+             ═══════════════════════════════════════════════════════ -->
+        <xpath expr="//div[@id='informations']" position="before">
+
+            <!-- Variables de la localización colombiana -->
+            <t t-set="company_partner" t-value="o.company_id.partner_id"/>
+            <t t-set="obligations" t-value="company_partner.l10n_co_edi_obligation_type_ids if 'l10n_co_edi_obligation_type_ids' in company_partner._fields else False"/>
+            <t t-set="obligation_codes" t-value="obligations.mapped('name') if obligations else []"/>
+
+            <!-- ── BLOQUE EMPRESA IZQ + FACTURA DER ── -->
+            <div class="o_ist_header_block">
+                <div class="o_ist_header_left">
+                    <div class="o_ist_co_name">
+                        <span t-field="o.company_id.name"/>
+                    </div>
+                    <div class="o_ist_co_data">
+                        <t t-if="o.company_id.vat">
+                            <strong>NIT:</strong> <span t-esc="o.company_id.vat"/>
+                            <t t-if="'l10n_co_verification_digit' in company_partner._fields">-<span t-esc="company_partner.l10n_co_verification_digit or ''"/></t>
+                            <br/>
+                        </t>
+                        <t t-if="obligation_codes">
+                            <strong>Régimen:</strong>
+                            <t t-if="'O-48' in obligation_codes">Responsable de IVA</t>
+                            <t t-elif="'O-47' in obligation_codes">Régimen Simple de Tributación</t>
+                            <t t-elif="'O-15' in obligation_codes">Gran contribuyente</t>
+                            <t t-else="">Responsable de IVA</t>
+                            <br/>
+                        </t>
+                        <t t-if="o.company_id.street">
+                            <span t-field="o.company_id.street"/>
+                            <t t-if="o.company_id.street2">, <span t-field="o.company_id.street2"/></t>
+                            <t t-if="o.company_id.city">, <span t-field="o.company_id.city"/></t>
+                            <t t-if="o.company_id.country_id">, <span t-field="o.company_id.country_id.name"/></t>
+                            <br/>
+                        </t>
+                        <t t-if="o.company_id.email">
+                            <span t-field="o.company_id.email"/>
+                        </t>
+                        <t t-if="o.company_id.phone">
+                            <span> · </span><span t-field="o.company_id.phone"/>
+                        </t>
+                        <br/>
+                        <t t-if="o.company_id.website">
+                            <span t-field="o.company_id.website"/>
+                        </t>
+                    </div>
+                </div>
+
+                <div class="o_ist_header_right">
+                    <t t-if="o.move_type == 'out_invoice'">
+                        <div class="o_ist_tipo1">FACTURA</div>
+                        <div class="o_ist_tipo2">DE VENTA</div>
+                    </t>
+                    <t t-if="o.move_type == 'out_refund'">
+                        <div class="o_ist_tipo1">NOTA</div>
+                        <div class="o_ist_tipo2">CRÉDITO</div>
+                    </t>
+                    <t t-if="o.move_type == 'in_invoice'">
+                        <div class="o_ist_tipo1">FACTURA</div>
+                        <div class="o_ist_tipo2">PROVEEDOR</div>
+                    </t>
+                    <t t-if="o.move_type == 'in_refund'">
+                        <div class="o_ist_tipo1">NOTA</div>
+                        <div class="o_ist_tipo2">CRÉDITO PROV.</div>
+                    </t>
+                    <t t-if="o.name and o.name != '/'">
+                        <div class="o_ist_docnum">No. <span t-field="o.name"/></div>
+                    </t>
+                    <!-- Resolución DIAN (DINÁMICO del journal — localización CO) -->
+                    <t t-if="'l10n_co_edi_dian_authorization_number' in o.journal_id._fields and o.journal_id.l10n_co_edi_dian_authorization_number">
+                        <div class="o_ist_dian">
+                            Res. DIAN No. <span t-field="o.journal_id.l10n_co_edi_dian_authorization_number"/>
+                            <t t-if="'l10n_co_edi_dian_authorization_date' in o.journal_id._fields and o.journal_id.l10n_co_edi_dian_authorization_date">
+                                de <span t-field="o.journal_id.l10n_co_edi_dian_authorization_date"/>
+                            </t>
+                            <br/>
+                            <t t-if="'l10n_co_edi_min_range_number' in o.journal_id._fields and o.journal_id.l10n_co_edi_min_range_number">
+                                Del <span t-esc="o.journal_id.l10n_co_edi_min_range_number"/>
+                                al <span t-esc="o.journal_id.l10n_co_edi_max_range_number"/>
+                            </t>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- ── TABLA DE FECHAS ── -->
+            <div class="o_ist_dates">
+                <div class="o_ist_dates_cell">
+                    <span class="o_ist_dates_label">Fecha de Expedición</span>
+                    <span class="o_ist_dates_value">
+                        <t t-if="o.invoice_date"><span t-field="o.invoice_date"/></t>
+                        <t t-else="">—</t>
+                    </span>
+                </div>
+                <div class="o_ist_dates_cell">
+                    <span class="o_ist_dates_label">Fecha de Vencimiento</span>
+                    <span class="o_ist_dates_value">
+                        <t t-if="o.invoice_date_due"><span t-field="o.invoice_date_due"/></t>
+                        <t t-else="">—</t>
+                    </span>
+                </div>
+                <div class="o_ist_dates_cell">
+                    <span class="o_ist_dates_label">Forma de Pago</span>
+                    <span class="o_ist_dates_value">
+                        <t t-if="o.invoice_payment_term_id">
+                            <span t-field="o.invoice_payment_term_id.name"/>
+                        </t>
+                        <t t-elif="'l10n_co_edi_is_direct_payment' in o._fields">
+                            <t t-if="o.l10n_co_edi_is_direct_payment">Contado</t>
+                            <t t-else="">Crédito</t>
+                        </t>
+                        <t t-else="">—</t>
+                    </span>
+                </div>
+                <div class="o_ist_dates_cell">
+                    <span class="o_ist_dates_label">Moneda</span>
+                    <span class="o_ist_dates_value">
+                        <span t-field="o.currency_id.name"/>
+                    </span>
+                </div>
+            </div>
+
+            <!-- ── VENDEDOR / CLIENTE ── -->
+            <div class="o_ist_partes">
+                <div class="o_ist_parte">
+                    <div class="o_ist_plabel">Vendedor</div>
+                    <div class="o_ist_pname"><span t-field="o.company_id.name"/></div>
+                    <div class="o_ist_pdata">
+                        <t t-if="o.company_id.vat">
+                            <strong>NIT:</strong> <span t-esc="o.company_id.vat"/>
+                            <t t-if="'l10n_co_verification_digit' in company_partner._fields">-<span t-esc="company_partner.l10n_co_verification_digit or ''"/></t>
+                            <br/>
+                        </t>
+                        <t t-if="o.company_id.street">
+                            <strong>Dirección:</strong> <span t-field="o.company_id.street"/>
+                            <t t-if="o.company_id.street2">, <span t-field="o.company_id.street2"/></t><br/>
+                        </t>
+                        <t t-if="o.company_id.phone">
+                            <strong>Tel:</strong> <span t-field="o.company_id.phone"/><br/>
+                        </t>
+                        <t t-if="o.company_id.email">
+                            <strong>Email:</strong> <span t-field="o.company_id.email"/>
+                        </t>
+                    </div>
+                </div>
+                <div class="o_ist_parte">
+                    <div class="o_ist_plabel">Cliente / Comprador</div>
+                    <div class="o_ist_pname"><span t-field="o.partner_id.name"/></div>
+                    <div class="o_ist_pdata">
+                        <t t-if="o.partner_id.vat">
+                            <strong>NIT:</strong> <span t-field="o.partner_id.vat"/><br/>
+                        </t>
+                        <t t-if="o.partner_id.street">
+                            <strong>Dirección:</strong> <span t-field="o.partner_id.street"/>
+                            <t t-if="o.partner_id.street2">, <span t-field="o.partner_id.street2"/></t><br/>
+                        </t>
+                        <t t-if="o.partner_id.city">
+                            <strong>Ciudad:</strong> <span t-field="o.partner_id.city"/>
+                            <t t-if="o.partner_id.country_id">, <span t-field="o.partner_id.country_id.name"/></t><br/>
+                        </t>
+                        <t t-if="o.partner_id.email">
+                            <strong>Email:</strong> <span t-field="o.partner_id.email"/>
+                        </t>
+                    </div>
+                </div>
+            </div>
+        </xpath>
+
+        <!-- ═══════════════════════════════════════════════════════
+             STEP 4: DATOS BANCARIOS + NOTAS + FIRMAS
+             DESPUÉS de #payment_term (fuera de #right-elements.col-5)
+             ═══════════════════════════════════════════════════════ -->
+        <xpath expr="//div[@id='payment_term']" position="after">
+            <!-- Re-declare company_partner por scope -->
+            <t t-set="company_partner_bank" t-value="o.company_id.partner_id"/>
+            <t t-set="bank" t-value="o.partner_bank_id or (o.journal_id.bank_account_id if o.journal_id.bank_account_id else (o.company_id.partner_id.bank_ids[:1] if o.company_id.partner_id.bank_ids else False))"/>
+
+            <!-- DATOS BANCARIOS + NOTAS Y CONDICIONES -->
+            <div class="o_ist_footer_block" id="o_ist_bank_notes">
+                <div class="o_ist_footer_cell">
+                    <div class="o_ist_footer_title">Datos Bancarios</div>
+                    <div class="o_ist_footer_data">
+                        <t t-if="bank">
+                            <t t-if="bank.bank_id">
+                                <strong>Banco:</strong> <span t-esc="bank.bank_id.name"/><br/>
+                            </t>
+                            <strong>No.:</strong> <span t-esc="bank.acc_number"/><br/>
+                            <strong>Titular:</strong> <span t-field="o.company_id.name"/><br/>
+                            <strong>NIT:</strong> <span t-esc="o.company_id.vat"/>
+                            <t t-if="'l10n_co_verification_digit' in company_partner_bank._fields">-<span t-esc="company_partner_bank.l10n_co_verification_digit or ''"/></t>
+                        </t>
+                        <t t-else="">
+                            <span style="color: #9CA3AF; font-style: italic;">No configurado</span>
+                        </t>
+                    </div>
+                </div>
+                <div class="o_ist_footer_cell">
+                    <div class="o_ist_footer_title">Notas y Condiciones</div>
+                    <div class="o_ist_footer_data">
+                        <!-- Notas personalizadas de la factura -->
+                        <t t-if="not is_html_empty(o.narration)">
+                            <span t-field="o.narration"/>
+                        </t>
+                        <t t-else="">
+                            • Esta factura es válida con firma del representante legal.<br/>
+                            • Retención en la fuente según tabla vigente DIAN.<br/>
+                            • Intereses de mora: 1.5% mensual sobre saldo vencido.<br/>
+                            • Conservar como soporte fiscal.
+                        </t>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- FOOTER LEGAL INSOTECH -->
+            <div id="o_ist_legal_footer" style="margin-top: 20px; padding-top: 10px; border-top: 1px solid #E5E7EB; text-align: center;">
+                <div style="font-family: 'Montserrat', sans-serif; font-size: 8px; font-weight: 700; color: #003498; letter-spacing: 0.1em; margin-bottom: 4px;">
+                    <span t-field="o.company_id.name"/> · NIT <span t-esc="o.company_id.vat"/>
+                    <t t-if="'l10n_co_verification_digit' in company_partner_bank._fields">-<span t-esc="company_partner_bank.l10n_co_verification_digit or ''"/></t>
+                    · PARTNER OFICIAL DE ODOO 🇨🇴
+                </div>
+                <div style="font-size: 7px; color: #8F8F8F; line-height: 1.5;">
+                    Esta factura es documento equivalente para efectos tributarios.
+                    Conservar por 5 años según estatuto tributario colombiano.
+                </div>
+            </div>
+        </xpath>
+
+    </template>
+</odoo>
