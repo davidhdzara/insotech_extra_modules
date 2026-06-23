@@ -2,7 +2,7 @@
 // InSoTech Premium Layout — Report Styles (wkhtmltopdf-Safe)
 // =============================================================================
 // Brand Identity: Manual v2.0 InSoTech
-// Primary: #003498 (Azul Marino)  |  Accent: #00A3EB (Azul Claro)
+// Primary: #14532d (Azul Marino)  |  Accent: #22c55e (Azul Claro)
 // Text: #2D2D2D (Gris Grafito)   |  Muted: #6B7280
 // Typography: Montserrat (Display) | Open Sans (Body) | JetBrains Mono (Data)
 //
@@ -68,11 +68,11 @@
 
 // =============================================================================
 // HEADER — Compact, professional, brand-aligned
-// Default accent: #003498 (Azul Marino InSoTech) — overridden by company colors
+// Default accent: #14532d (Azul Marino InSoTech) — overridden by company colors
 // =============================================================================
 .o_report_layout_insotech_header {
     padding-bottom: 10px !important;
-    border-bottom: 3px solid #003498 !important;
+    border-bottom: 3px solid #14532d !important;
 
     .o_company_logo {
         max-height: 50px !important;
@@ -87,7 +87,7 @@
         font-weight: 600 !important;
         text-transform: uppercase !important;
         letter-spacing: 1.2px !important;
-        color: #003498 !important;
+        color: #14532d !important;
         margin-top: 4px !important;
     }
 
@@ -108,7 +108,7 @@
         font-family: 'Montserrat', sans-serif !important;
         font-size: 13px !important;
         font-weight: 800 !important;
-        color: #003498 !important;
+        color: #14532d !important;
         margin-bottom: 2px !important;
     }
 
@@ -142,7 +142,7 @@
     h1, h2, h3, h4, h5, h6 {
         font-family: 'Montserrat', sans-serif !important;
         font-weight: 700 !important;
-        color: #003498 !important;
+        color: #14532d !important;
     }
 
     // Document title — Manual v2.0 Heading 4: 18px, Weight 700
@@ -155,7 +155,7 @@
         padding-top: 4px !important;
         padding-bottom: 6px !important;
         border-bottom: 1px solid #E6F4FC !important;
-        color: #003498 !important;
+        color: #14532d !important;
     }
 
     // --- Address Block — compact, left-aligned ---
@@ -202,7 +202,7 @@
         padding: 6px 0 6px 8px !important;
         border-top: 1px solid #E5E7EB !important;
         border-bottom: 1px solid #E5E7EB !important;
-        border-left: 3px solid #003498 !important;
+        border-left: 3px solid #14532d !important;
         background-color: #F8FBFF !important;
 
         > .col,
@@ -224,7 +224,7 @@
                 font-size: 9px !important;
                 text-transform: uppercase !important;
                 letter-spacing: 1px !important;
-                color: #003498 !important;
+                color: #14532d !important;
                 display: block !important;
                 margin-bottom: 2px !important;
             }
@@ -257,10 +257,10 @@
                 text-transform: uppercase !important;
                 font-size: 9px !important;
                 letter-spacing: 0.8px !important;
-                color: #003498 !important;
+                color: #14532d !important;
                 padding: 8px 6px !important;
                 border-top: none !important;
-                border-bottom: 2px solid #003498 !important;
+                border-bottom: 2px solid #14532d !important;
                 vertical-align: bottom !important;
             }
         }
@@ -306,8 +306,8 @@
                         padding: 8px 6px 6px 10px !important;
                         border-top: none !important;
                         border-bottom: none !important;
-                        color: #003498 !important;
-                        border-left: 3px solid #003498 !important;
+                        color: #14532d !important;
+                        border-left: 3px solid #14532d !important;
                         background-color: #E6F4FC !important;
 
                         // Section amount — JetBrains Mono bold for visual weight
@@ -316,7 +316,7 @@
                             font-family: 'JetBrains Mono', monospace !important;
                             font-weight: 700 !important;
                             font-size: 11px !important;
-                            color: #003498 !important;
+                            color: #14532d !important;
                         }
                     }
                 }
@@ -377,16 +377,16 @@
             .o_total {
                 td {
                     padding-top: 8px !important;
-                    border-top: 2px solid #003498 !important;
+                    border-top: 2px solid #14532d !important;
                     font-family: 'Montserrat', sans-serif !important;
                     font-weight: 800 !important;
                     font-size: 13px !important;
-                    color: #003498 !important;
+                    color: #14532d !important;
 
                     strong {
                         font-family: 'Montserrat', sans-serif !important;
                         font-weight: 800 !important;
-                        color: #003498 !important;
+                        color: #14532d !important;
                     }
 
                     // Total amount — large JetBrains Mono
@@ -395,7 +395,7 @@
                         font-family: 'JetBrains Mono', monospace !important;
                         font-weight: 700 !important;
                         font-size: 14px !important;
-                        color: #003498 !important;
+                        color: #14532d !important;
                     }
                 }
             }
@@ -422,7 +422,7 @@
 // =============================================================================
 .o_report_layout_insotech_footer {
     font-family: 'Open Sans', sans-serif !important;
-    border-top: 2px solid #003498 !important;
+    border-top: 2px solid #14532d !important;
 
     .o_footer_content {
         font-size: 9px !important;
@@ -448,7 +448,7 @@
             font-weight: 700 !important;
             letter-spacing: 0.18em !important;
             text-transform: uppercase !important;
-            color: #003498 !important;
+            color: #14532d !important;
             margin-bottom: 6px !important;
         }
     }
@@ -461,7 +461,7 @@
         border: 1px solid #E5E7EB !important;
         background: #F9FAFB !important;
         margin-bottom: 12px !important;
-        border-left: 3px solid #003498 !important;
+        border-left: 3px solid #14532d !important;
 
         > .col,
         > [class*="col-"] {
@@ -496,7 +496,7 @@
 
         thead {
             tr {
-                background-color: #003498 !important;
+                background-color: #14532d !important;
             }
 
             th {
@@ -508,7 +508,7 @@
                 color: #FFFFFF !important;
                 padding: 9px 10px !important;
                 border: none !important;
-                background-color: #003498 !important;
+                background-color: #14532d !important;
             }
         }
 
@@ -547,7 +547,7 @@
 
             // Grand total row — Blue bar
             tr.o_total td {
-                background-color: #003498 !important;
+                background-color: #14532d !important;
                 color: #FFFFFF !important;
                 font-family: 'Montserrat', sans-serif !important;
                 font-weight: 700 !important;
@@ -579,7 +579,7 @@
         color: #6B7280 !important;
         margin-top: 10px !important;
         padding: 8px 10px !important;
-        border-left: 3px solid #003498 !important;
+        border-left: 3px solid #14532d !important;
         background: #F9FAFB !important;
     }
 
@@ -620,7 +620,7 @@
         color: #6B7280 !important;
 
         strong {
-            color: #003498 !important;
+            color: #14532d !important;
             font-family: 'Montserrat', sans-serif !important;
         }
     }

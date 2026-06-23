@@ -3,7 +3,7 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 {
     'name': 'InSoTech Premium Document Layouts',
-    'version': '19.0.1.2.0',
+    'version': '18.0.1.0.0',
     'category': 'Sales/Sales',
     'summary': 'Premium professional PDF report layouts with modern B2B typography, '
                'brand-aligned colors, and wkhtmltopdf-safe design.',
