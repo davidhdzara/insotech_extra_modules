@@ -1,3 +1,8 @@
 # Solo para el Windows Service (Fase 7) — no aplica en Linux. Ver scale_agent/win_service.py.
+#
+# pywin32 actual (investigado agosto 2026): versión 312. Tras instalar con pip hay que correr
+# el post-install a mano (pip NO lo hace solo) para que ServiceFramework funcione:
+#   py -m pywin32_postinstall -install     (elevado/Administrador, instalación global — NO venv)
+# install-windows.ps1 ya lo hace por vos.
 -r requirements.txt
 pywin32>=306

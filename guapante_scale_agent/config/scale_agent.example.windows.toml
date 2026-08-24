@@ -1,0 +1,33 @@
+# Config de ejemplo para Windows. Copiar a C:\ProgramData\guapante-scale-agent\config.toml
+# (install-windows.ps1 lo hace automáticamente) y editar los puertos COM reales.
+#
+# A diferencia de Linux (/dev/ttyUSBx), Windows nombra los puertos serie como COMx. Cuál COMx le
+# toca a cada báscula se descubre conectándola y revisando el Administrador de dispositivos
+# (Device Manager → Puertos COM y LPT) — no se inventa ni se asume un número.
+#
+# Los valores de protocol_id, baudrate, bytesize, parity y stopbits son los confirmados con
+# hardware real en Linux (ver Plan-de-Trabajo.md) — el protocolo de la báscula no cambia con el
+# sistema operativo, solo el nombre del puerto.
+
+[general]
+debug = false  # true = logs DEBUG + captura de frames RAW (sección 27) — no dejar en producción
+
+[[scales]]
+scale_id = "B01"
+protocol_id = "cznewton_cpb9_v1"  # CZNEWTON/MAVIN CPB9
+port = "COM3"                     # AJUSTAR — ver Device Manager
+baudrate = 9600
+bytesize = 8
+parity = "N"
+stopbits = 1
+timeout = 1.0
+
+[[scales]]
+scale_id = "B02"
+protocol_id = "moresco_hy918_v1"  # Moresco/Mavin HY918
+port = "COM4"                     # AJUSTAR — ver Device Manager
+baudrate = 9600
+bytesize = 8
+parity = "N"
+stopbits = 1
+timeout = 1.0

@@ -68,10 +68,18 @@ de `ScaleDriver.connect()`, cuando se conecta a hardware real.
 - `packaging/guapante-scale-agent.service` — unit de systemd con `Restart=on-failure` (sección 23:
   mantenerse ejecutando, detectar errores) e instrucciones de instalación en el propio archivo.
 
-### Instalar dependencias
+### Instalación rápida (plug-and-play)
 
+```bash
+sudo bash packaging/install-linux.sh
 ```
-pip install -r requirements.txt   # solo pyserial — no hace falta para correr los tests
+
+Automatiza: usuario de servicio, venv aislado, config de ejemplo, y registro del servicio systemd
+(sin arrancarlo — falta editar la config con los puertos reales). Ver mensaje final del script.
+
+Solo para correr los tests (sin instalar el servicio) hace falta pyserial:
+```
+pip install -r requirements.txt
 ```
 
 ## Fase 7 — Windows Service
@@ -88,14 +96,18 @@ API pública documentada de pywin32, pero **falta la validación real en una má
 de dar esta fase por cerrada de verdad. No es lo mismo que Fases 3-6, donde todo se corrió y se
 verificó con tests reales.
 
-### Instalación (Windows, sin verificar)
+### Instalación rápida (plug-and-play, sin verificar)
 
+PowerShell como Administrador:
 ```powershell
-pip install -r requirements-windows.txt
-set GUAPANTE_SCALE_AGENT_CONFIG=C:\ProgramData\guapante-scale-agent\config.toml
-python scale_agent\win_service.py install
-python scale_agent\win_service.py start
+powershell -ExecutionPolicy Bypass -File packaging\install-windows.ps1
 ```
+
+Automatiza: pip install de pyserial+pywin32, el post-install de pywin32 (obligatorio, pip no lo
+hace solo), config de ejemplo con puertos `COMx`, y registro del servicio (sin arrancarlo). Ver el
+`.md` paso a paso en el vault del proyecto (Obsidian) para la guía completa con capturas de
+contexto — es la primera vez que esto se corre fuera de esta sesión (Linux), así que puede fallar
+en pasos no anticipados.
 
 Logs: Visor de eventos de Windows (Event Viewer → Application), vía `servicemanager`.
 

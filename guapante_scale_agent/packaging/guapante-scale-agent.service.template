@@ -1,0 +1,34 @@
+# Plantilla del unit de systemd — install-linux.sh sustituye __PYTHON_BIN__ e __INSTALL_DIR__ y
+# escribe el resultado en /etc/systemd/system/guapante-scale-agent.service.
+#
+# Instalación manual (si no usas install-linux.sh, ver README para el paso a paso completo):
+#   sudo useradd --system --no-create-home --shell /usr/sbin/nologin guapante-scale-agent
+#   sudo usermod -aG dialout guapante-scale-agent   # acceso al puerto serial, ver bitácora B01
+#   sudo mkdir -p /etc/guapante-scale-agent
+#   sudo cp config/scale_agent.example.toml /etc/guapante-scale-agent/config.toml   # y editar
+#   # reemplazar __PYTHON_BIN__ (ej. /opt/guapante-scale-agent/guapante_scale_agent/venv/bin/python3)
+#   # y __INSTALL_DIR__ (ej. /opt/guapante-scale-agent/guapante_scale_agent) abajo a mano
+#   sudo cp guapante-scale-agent.service.template /etc/systemd/system/guapante-scale-agent.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now guapante-scale-agent
+#
+# Logs: journalctl -u guapante-scale-agent -f
+
+[Unit]
+Description=Guapante Scale Agent — lectura de básculas para Inventario/Preparation Day
+After=network.target
+
+[Service]
+Type=simple
+User=guapante-scale-agent
+Group=dialout
+WorkingDirectory=__INSTALL_DIR__
+ExecStart=__PYTHON_BIN__ -m scale_agent.main --config /etc/guapante-scale-agent/config.toml
+Environment=PYTHONPATH=__INSTALL_DIR__
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
