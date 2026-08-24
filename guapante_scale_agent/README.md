@@ -54,10 +54,30 @@ No requiere `pyserial` instalado — los tests ejercitan `parse_frame()` (puro, 
 `SerialLineReader` contra un stream en memoria. `pyserial` solo se importa de forma perezosa dentro
 de `ScaleDriver.connect()`, cuando se conecta a hardware real.
 
+## Fase 6 — Agente Linux (systemd)
+
+- `scale_agent/config.py` — config separada del código (sección 25), formato TOML vía `tomllib`
+  (stdlib, sin dependencia extra). Ver `config/scale_agent.example.toml`.
+- `scale_agent/drivers/registry.py` — mapea `protocol_id` → clase de driver, para construirlos
+  desde config sin que el core conozca las clases concretas.
+- `scale_agent/logging_setup.py` — logging estructurado a stdout (sección 27), para que
+  `journalctl` lo capture sin que el agente gestione sus propios archivos/rotación.
+- `scale_agent/main.py` — punto de entrada (`python3 -m scale_agent.main --config ...`): arma el
+  Scale Engine desde config, lo arranca, y se mantiene vivo hasta SIGTERM/SIGINT (apagado limpio,
+  verificado con smoke test manual).
+- `packaging/guapante-scale-agent.service` — unit de systemd con `Restart=on-failure` (sección 23:
+  mantenerse ejecutando, detectar errores) e instrucciones de instalación en el propio archivo.
+
+### Instalar dependencias
+
+```
+pip install -r requirements.txt   # solo pyserial — no hace falta para correr los tests
+```
+
 ## Pendiente conocido, no resuelto aquí
 
 - Signo negativo en HY918: no probado con hardware. El parser levanta `ValueError` ante cualquier
   frame que no calce el formato confirmado — no asume.
 - Modo `NT` (neto) o comandos soportados por la CPB9: no probado, no bloquea el MVP.
-- Fase 5 en adelante (Scale Engine, agente Linux/Windows systemd, comunicación Agent↔Odoo.sh,
-  módulo Odoo) — ver tabla de fases en Plan-de-Trabajo.md.
+- Fase 7 en adelante (agente Windows, comunicación Agent↔Odoo.sh, módulo Odoo) — ver tabla de
+  fases en Plan-de-Trabajo.md.

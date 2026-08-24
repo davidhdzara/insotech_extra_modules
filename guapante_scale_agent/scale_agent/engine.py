@@ -16,6 +16,7 @@ y en el siguiente ciclo intenta reconectar solo. No hace falta reiniciar el agen
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from dataclasses import dataclass, field
@@ -28,6 +29,8 @@ from scale_agent.models import (
     WeightStability,
 )
 
+logger = logging.getLogger(__name__)
+
 _RECONNECTABLE_STATES = (ScaleConnectionState.DISCONNECTED, ScaleConnectionState.ERROR)
 
 
@@ -38,14 +41,19 @@ class ManagedScale:
     port_config: SerialPortConfig
     last_reading: ScaleReading | None = field(default=None, init=False)
     last_connected_at: float | None = field(default=None, init=False)
+    last_connect_attempt_at: float | None = field(default=None, init=False)
 
 
 class ScaleEngine:
-    def __init__(self) -> None:
+    def __init__(self, reconnect_interval_seconds: float = 2.0) -> None:
         self._scales: dict[str, ManagedScale] = {}
         self._threads: dict[str, threading.Thread] = {}
         self._stop_flags: dict[str, threading.Event] = {}
         self._lock = threading.Lock()
+        # separado del intervalo de lectura: reintentar connect() a la misma frecuencia que se
+        # lee (por defecto cada 50ms) satura los logs y el puerto cuando la báscula está apagada
+        # o desconectada — se descubrió corriendo el agente sin hardware presente (smoke test).
+        self._reconnect_interval_seconds = reconnect_interval_seconds
 
     def register_scale(
         self, scale_id: str, driver: ScaleDriver, port_config: SerialPortConfig
@@ -54,6 +62,12 @@ class ScaleEngine:
             raise ValueError(f"scale_id ya registrado: {scale_id}")
         self._scales[scale_id] = ManagedScale(
             scale_id=scale_id, driver=driver, port_config=port_config
+        )
+        logger.info(
+            "báscula registrada: %s (driver=%s, puerto=%s)",
+            scale_id,
+            driver.protocol_id,
+            port_config.port,
         )
 
     def known_scale_ids(self) -> list[str]:
@@ -65,22 +79,42 @@ class ScaleEngine:
         driver = managed.driver
 
         if driver.get_status() in _RECONNECTABLE_STATES:
+            now = time.time()
+            if (
+                managed.last_connect_attempt_at is not None
+                and now - managed.last_connect_attempt_at < self._reconnect_interval_seconds
+            ):
+                return  # todavía dentro del backoff de reconexión, no reintentar aún
+            managed.last_connect_attempt_at = now
             try:
                 driver.connect(managed.port_config)
-                managed.last_connected_at = time.time()
-            except Exception:
-                pass  # hardware apagado/desconectado — se reintenta en el próximo ciclo
+                managed.last_connected_at = now
+            except Exception as exc:
+                logger.warning(
+                    "fallo al conectar báscula %s en %s: %s", scale_id, managed.port_config.port, exc
+                )
+                return  # hardware apagado/desconectado — se reintenta pasado el backoff
+            logger.info("báscula %s conectada en %s", scale_id, managed.port_config.port)
             return
 
         try:
             reading = driver.read_weight()
-        except Exception:
+        except Exception as exc:
+            logger.warning("error de lectura en báscula %s, reconectando: %s", scale_id, exc)
             try:
                 driver.disconnect()
             except Exception:
                 pass
             return
 
+        logger.debug(
+            "lectura báscula %s: %.3f %s (%s) raw=%r",
+            scale_id,
+            reading.weight,
+            reading.unit,
+            reading.stable,
+            reading.raw,
+        )
         with self._lock:
             managed.last_reading = reading
 
@@ -104,8 +138,10 @@ class ScaleEngine:
             )
             self._threads[scale_id] = thread
             thread.start()
+        logger.info("Scale Engine iniciado (%d báscula(s))", len(self._scales))
 
     def stop(self) -> None:
+        logger.info("Scale Engine deteniéndose...")
         for stop_flag in self._stop_flags.values():
             stop_flag.set()
         for thread in self._threads.values():
@@ -117,6 +153,7 @@ class ScaleEngine:
                 pass
         self._threads.clear()
         self._stop_flags.clear()
+        logger.info("Scale Engine detenido")
 
     def get_latest_reading(self, scale_id: str) -> ScaleReading | None:
         with self._lock:

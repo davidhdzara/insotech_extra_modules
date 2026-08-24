@@ -74,7 +74,9 @@ class ScaleEnginePollTest(unittest.TestCase):
     """Ejercita el bucle un ciclo a la vez con _poll_once — determinista, sin hilos reales."""
 
     def setUp(self) -> None:
-        self.engine = ScaleEngine()
+        # reconnect_interval_seconds=0: estos tests llaman _poll_once() varias veces seguidas
+        # esperando que cada una reintente conectar de inmediato, sin esperar el backoff real.
+        self.engine = ScaleEngine(reconnect_interval_seconds=0)
         self.driver = FakeDriver()
         self.engine.register_scale("B01", self.driver, SerialPortConfig(port="/dev/fake"))
 
@@ -124,6 +126,36 @@ class ScaleEnginePollTest(unittest.TestCase):
         self.assertEqual(self.engine.get_status("B01"), ScaleConnectionState.CONNECTED)
 
 
+class ScaleEngineReconnectBackoffTest(unittest.TestCase):
+    """Encontrado corriendo el agente sin hardware presente: sin backoff, cada poll_once (por
+    defecto cada 50ms) reintenta connect() y satura logs/CPU. El backoff es independiente del
+    intervalo de lectura."""
+
+    def test_no_reintenta_conectar_antes_del_backoff(self) -> None:
+        engine = ScaleEngine(reconnect_interval_seconds=100)  # backoff largo a propósito
+        driver = FakeDriver()
+        driver.connect_should_fail = True  # se mantiene en estado reconectable en cada ciclo
+        engine.register_scale("B01", driver, SerialPortConfig(port="/dev/fake"))
+
+        engine._poll_once("B01")  # primer intento, cuenta
+        engine._poll_once("B01")  # dentro del backoff, no debe reintentar
+        engine._poll_once("B01")  # tampoco
+
+        self.assertEqual(driver.connect_calls, 1)
+
+    def test_reintenta_conectar_una_vez_pasado_el_backoff(self) -> None:
+        engine = ScaleEngine(reconnect_interval_seconds=0.05)
+        driver = FakeDriver()
+        engine.register_scale("B01", driver, SerialPortConfig(port="/dev/fake"))
+        driver.connect_should_fail = True
+
+        engine._poll_once("B01")
+        self.assertEqual(driver.connect_calls, 1)
+        time.sleep(0.06)
+        engine._poll_once("B01")
+        self.assertEqual(driver.connect_calls, 2)
+
+
 class ScaleEngineMultiScaleTest(unittest.TestCase):
     def test_dos_basculas_independientes(self) -> None:
         engine = ScaleEngine()
@@ -161,6 +193,27 @@ class ScaleEngineThreadSmokeTest(unittest.TestCase):
         engine.stop()
 
         self.assertIsNotNone(engine.get_latest_reading("B01"))
+
+
+class ScaleEngineLoggingTest(unittest.TestCase):
+    """Sección 27 del contexto: conexión, reconexión y errores deben quedar logueados."""
+
+    def setUp(self) -> None:
+        self.engine = ScaleEngine()
+        self.driver = FakeDriver()
+        self.engine.register_scale("B01", self.driver, SerialPortConfig(port="/dev/fake"))
+
+    def test_conexion_exitosa_se_loguea(self) -> None:
+        with self.assertLogs("scale_agent.engine", level="INFO") as cm:
+            self.engine._poll_once("B01")
+        self.assertTrue(any("conectada" in line for line in cm.output))
+
+    def test_error_de_lectura_se_loguea_como_warning(self) -> None:
+        self.engine._poll_once("B01")  # conecta
+        self.driver.queue_error(EOFError("cable desconectado, simulado"))
+        with self.assertLogs("scale_agent.engine", level="WARNING") as cm:
+            self.engine._poll_once("B01")
+        self.assertTrue(any("error de lectura" in line for line in cm.output))
 
 
 if __name__ == "__main__":

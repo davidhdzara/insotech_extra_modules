@@ -1,0 +1,29 @@
+# Config de ejemplo para el Guapante Scale Agent (Fase 6). Copiar a
+# /etc/guapante-scale-agent/config.toml (o la ruta que pase --config) y ajustar puertos reales.
+#
+# Los valores de protocol_id, baudrate, bytesize, parity y stopbits de abajo son los confirmados
+# con hardware real (ver Plan-de-Trabajo.md, bitácora Fase 1/2) — no inventar otros para básculas
+# fuera de este alcance sin repetir el proceso de descubrimiento.
+
+[general]
+debug = false  # true = logs DEBUG + captura de frames RAW (sección 27) — no dejar en producción
+
+[[scales]]
+scale_id = "B01"
+protocol_id = "cznewton_cpb9_v1"  # CZNEWTON/MAVIN CPB9
+port = "/dev/serial/by-id/usb-FTDI_USB_Serial_Converter_FTB6SPL3-if00-port0"
+baudrate = 9600
+bytesize = 8
+parity = "N"
+stopbits = 1
+timeout = 1.0
+
+[[scales]]
+scale_id = "B02"
+protocol_id = "moresco_hy918_v1"  # Moresco/Mavin HY918
+port = "/dev/ttyUSB1"
+baudrate = 9600
+bytesize = 8
+parity = "N"
+stopbits = 1
+timeout = 1.0

@@ -1,0 +1,30 @@
+# Fase 6 — servicio systemd del Guapante Scale Agent.
+#
+# Instalación (ajustar WorkingDirectory a donde se haya desplegado el checkout real):
+#   sudo cp guapante-scale-agent.service /etc/systemd/system/
+#   sudo mkdir -p /etc/guapante-scale-agent
+#   sudo cp ../config/scale_agent.example.toml /etc/guapante-scale-agent/config.toml  # y editar
+#   sudo usermod -aG dialout guapante-scale-agent   # acceso al puerto serial, ver bitácora B01
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now guapante-scale-agent
+#
+# Logs: journalctl -u guapante-scale-agent -f
+
+[Unit]
+Description=Guapante Scale Agent — lectura de básculas para Inventario/Preparation Day
+After=network.target
+
+[Service]
+Type=simple
+User=guapante-scale-agent
+Group=dialout
+WorkingDirectory=/opt/guapante-scale-agent/guapante_scale_agent
+ExecStart=/usr/bin/python3 -m scale_agent.main --config /etc/guapante-scale-agent/config.toml
+Environment=PYTHONPATH=/opt/guapante-scale-agent/guapante_scale_agent
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
