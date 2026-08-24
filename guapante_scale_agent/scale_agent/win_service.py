@@ -33,6 +33,12 @@ from scale_agent.logging_setup import setup_logging
 from scale_agent.main import build_engine
 
 DEFAULT_CONFIG_PATH = Path(r"C:\ProgramData\guapante-scale-agent\config.toml")
+# Hallazgo de Tech Lead (revisión de código, 2026-08-24): los servicios de Windows leen variables
+# de entorno de SISTEMA (HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment), no
+# las de la sesión del usuario que las setea. `setx VAR valor` (sin /M) no sirve para overridear
+# esto — hace falta `setx VAR valor /M` (Administrador) o el diálogo de variables de entorno del
+# sistema, no el de usuario. El instalador no depende de esta variable (usa DEFAULT_CONFIG_PATH),
+# así que no bloquea nada — pero documentarlo evita perder tiempo el día que alguien la necesite.
 CONFIG_PATH_ENV_VAR = "GUAPANTE_SCALE_AGENT_CONFIG"
 
 

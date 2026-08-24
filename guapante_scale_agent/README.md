@@ -104,12 +104,21 @@ powershell -ExecutionPolicy Bypass -File packaging\install-windows.ps1
 ```
 
 Automatiza: pip install de pyserial+pywin32, el post-install de pywin32 (obligatorio, pip no lo
-hace solo), config de ejemplo con puertos `COMx`, y registro del servicio (sin arrancarlo). Ver el
-`.md` paso a paso en el vault del proyecto (Obsidian) para la guía completa con capturas de
-contexto — es la primera vez que esto se corre fuera de esta sesión (Linux), así que puede fallar
-en pasos no anticipados.
+hace solo), config de ejemplo con puertos `COMx`, registro del servicio, y lo reconfigura para
+correr como cuenta de servicio virtual dedicada (`NT SERVICE\GuapanteScaleAgent`) en vez de
+`LocalSystem` — hallazgo de revisión de Tech Lead: pywin32 registra el servicio como `LocalSystem`
+(la cuenta más privilegiada de Windows) por defecto si no se le indica otra cosa; una cuenta
+virtual es el equivalente Windows del usuario de sistema sin privilegios que `install-linux.sh` ya
+crea del lado Linux. Ver el `.md` paso a paso en el vault del proyecto (Obsidian) para la guía
+completa con capturas de contexto — es la primera vez que esto se corre fuera de esta sesión
+(Linux), así que puede fallar en pasos no anticipados.
 
 Logs: Visor de eventos de Windows (Event Viewer → Application), vía `servicemanager`.
+
+**Variable de entorno `GUAPANTE_SCALE_AGENT_CONFIG` (override del path de config):** los servicios
+de Windows leen variables de entorno de *sistema*, no las de la sesión de un usuario — `setx VAR
+valor` normal no la va a exponer al servicio, hace falta `setx VAR valor /M` (Administrador). El
+instalador no depende de esta variable (usa el path por defecto), así que no bloquea nada hoy.
 
 ### Diferencia real pendiente de descubrir: puertos serie en Windows
 
