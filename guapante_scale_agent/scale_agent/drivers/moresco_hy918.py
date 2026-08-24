@@ -61,14 +61,20 @@ class MorescoHy918Driver(ScaleDriver):
         self._status = ScaleConnectionState.CONNECTING
         import serial  # importado solo al conectar a hardware real
 
-        self._serial = serial.Serial(
-            port=port_config.port,
-            baudrate=port_config.baudrate,
-            bytesize=port_config.bytesize,
-            parity=port_config.parity,
-            stopbits=port_config.stopbits,
-            timeout=port_config.timeout,
-        )
+        try:
+            self._serial = serial.Serial(
+                port=port_config.port,
+                baudrate=port_config.baudrate,
+                bytesize=port_config.bytesize,
+                parity=port_config.parity,
+                stopbits=port_config.stopbits,
+                timeout=port_config.timeout,
+            )
+        except Exception:
+            # sin esto el estado queda atascado en CONNECTING para siempre y el
+            # Scale Engine (Fase 5) nunca reintenta — ver sección 26 (reconexión)
+            self._status = ScaleConnectionState.ERROR
+            raise
         self._reader = SerialLineReader(self._serial, terminator=self.TERMINATOR)
         self._status = ScaleConnectionState.CONNECTED
 

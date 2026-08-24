@@ -18,7 +18,7 @@ Fuente de verdad funcional/técnica y bitácora de descubrimiento de hardware:
 
 Ambos protocolos confirmados con captura RAW real, documentados en la bitácora — ninguno inventado.
 
-## Qué hay aquí (Fase 3 — modelo normalizado, Fase 4 — drivers)
+## Qué hay aquí (Fase 3 — modelo normalizado, Fase 4 — drivers, Fase 5 — Scale Engine)
 
 - `scale_agent/models.py` — `ScaleReading`, `WeightStability` (3 estados: STABLE/UNSTABLE/UNKNOWN
   — no booleano, porque la HY918 no reporta estabilidad), `ScaleConnectionState`, `SerialPortConfig`.
@@ -28,8 +28,21 @@ Ambos protocolos confirmados con captura RAW real, documentados en la bitácora 
   get_status/is_stable`.
 - `scale_agent/drivers/cznewton_cpb9.py` — driver del protocolo de B01.
 - `scale_agent/drivers/moresco_hy918.py` — driver del protocolo de B02.
+- `scale_agent/engine.py` — `ScaleEngine` (Fase 5): capa común, un hilo de lectura continua por
+  báscula registrada (no bloqueante — las dos básculas confirmadas transmiten sin comando),
+  reconexión automática (sección 26) cuando un driver entra en `ERROR`, soporte multi-báscula
+  (sección 22).
 - `tests/` — parsers verificados contra los bytes RAW reales capturados y documentados en la
   bitácora (no bytes inventados), incluye casos de frame no reconocido que deben fallar explícito.
+  `test_engine.py` ejercita el Engine con un driver falso (determinista, sin hardware) más un smoke
+  test con hilos reales para `start()`/`stop()`.
+
+### Corrección aplicada a los drivers de Fase 4 (necesaria para Fase 5)
+
+Si `serial.Serial(...)` fallaba dentro de `connect()`, el estado se quedaba atascado en
+`CONNECTING` para siempre — el Scale Engine nunca reintentaba porque solo reconecta desde
+`DISCONNECTED`/`ERROR`. Se corrigió en ambos drivers: un fallo de conexión ahora deja el estado en
+`ERROR` antes de relanzar la excepción.
 
 ## Cómo correr las pruebas
 
