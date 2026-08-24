@@ -129,6 +129,44 @@ descubrimiento de hardware en Windows** — cuál `COMx` le toca a cada báscula
 conectando el hardware real a la estación Windows real, siguiendo el mismo método de Fase 0-2 (no
 se inventa ni se asume un número de puerto).
 
+## Fase 8 — API HTTP local (127.0.0.1)
+
+`scale_agent/api_server.py` — `LocalApiServer`, arrancado junto con el Scale Engine tanto en Linux
+(`main.py`) como en Windows (`win_service.py`). Host `127.0.0.1` **hardcodeado** (no es parámetro
+de config, a propósito — sección 28/39: nunca un puerto público). Contrato cerrado con Tech Lead
+(arquitectura: Agent solo local, sin auth de agente contra Odoo.sh) y Odoo Engineer (forma de la
+respuesta, sin endpoint por `scale_id` — el layout es 1 PC = 1 estación = 1 báscula, filtrar del
+lado del cliente si algún día hace falta más):
+
+```
+GET /health  → {"status": "ok"}
+GET /scales  → [{"scale_id", "connection_status", "stable", "weight", "unit", "timestamp"}, ...]
+```
+
+Config nueva en `[general]`: `api_port` (default 8787), `api_allowed_origin` (default `*` — CORS,
+ajustar al dominio real de Odoo.sh cuando se despliegue).
+
+**Verificado con tests reales (a diferencia de Fase 7):** 38/38 tests, incluye requests HTTP reales
+contra un puerto efímero (`urllib.request`), y un smoke test manual end-to-end (`curl` contra el
+agente completo corriendo, incluida la config de `api_allowed_origin`).
+
+**Dos hallazgos de rendimiento reales, corregidos, encontrados corriendo el smoke test:**
+1. El `log_message` inicial llamaba `self.address_string()`, que hace un reverse DNS lookup en
+   cada request — se evalúa siempre (Python evalúa argumentos antes de pasarlos a `logger.debug`,
+   sin importar el nivel de log activo), no solo en modo DEBUG. Corregido a usar `client_address`
+   directo (el servidor solo escucha loopback, siempre es `127.0.0.1`, no hace falta resolver nada).
+2. `stop()` tardaba 0.5s por el `poll_interval` default de `socketserver.serve_forever()`. Bajado
+   a 0.05s para que el apagado sea instantáneo, igual que ya se hizo con `ScaleEngine`.
+
+**Investigado (agosto 2026), afecta a quien construya el JS consumidor, no a este servidor:**
+desde Chrome 141/142 existe un permiso de navegador nuevo — "Local Network Access" — separado de
+mixed-content, que el usuario debe aceptar la primera vez para que una página HTTPS pública
+(Odoo.sh) pueda hacer fetch a `127.0.0.1`. No requiere headers especiales de este servidor (a
+diferencia de la propuesta anterior de Private Network Access) — es enteramente del lado del
+navegador. Existe policy enterprise de Chrome (`LocalNetworkAccessAllowedForUrls`) para
+pre-autorizar el origen y que el operario nunca vea el prompt, si las estaciones están bajo
+gestión centralizada.
+
 ## Pendiente conocido, no resuelto aquí
 
 - Signo negativo en HY918: no probado con hardware. El parser levanta `ValueError` ante cualquier

@@ -11,6 +11,8 @@
 
 [general]
 debug = false  # true = logs DEBUG + captura de frames RAW (sección 27) — no dejar en producción
+api_port = 8787  # API HTTP local (Fase 8) — siempre en 127.0.0.1, nunca configurable como público
+api_allowed_origin = "*"  # CORS — ajustar al dominio real de Odoo.sh (ej. https://guapante-staging-dev-XXXXX.dev.odoo.com)
 
 [[scales]]
 scale_id = "B01"

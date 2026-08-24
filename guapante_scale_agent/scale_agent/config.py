@@ -24,6 +24,8 @@ class ScaleConfig:
 class AgentConfig:
     debug: bool
     scales: list[ScaleConfig]
+    api_port: int = 8787
+    api_allowed_origin: str = "*"
 
 
 def load_config(path: Path) -> AgentConfig:
@@ -59,4 +61,9 @@ def load_config(path: Path) -> AgentConfig:
             )
         )
 
-    return AgentConfig(debug=bool(general.get("debug", False)), scales=scales)
+    return AgentConfig(
+        debug=bool(general.get("debug", False)),
+        scales=scales,
+        api_port=int(general.get("api_port", 8787)),
+        api_allowed_origin=str(general.get("api_allowed_origin", "*")),
+    )

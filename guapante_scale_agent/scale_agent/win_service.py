@@ -1,7 +1,9 @@
 """Fase 7 — Windows Service, mismo núcleo que el agente Linux (sección 24 del contexto).
+Fase 8 — arranca también la API HTTP local (127.0.0.1) igual que el agente Linux.
 
-Reutiliza `scale_agent.main.build_engine`, `scale_agent.config.load_config` y
-`scale_agent.logging_setup.setup_logging` — el único código específico de Windows es este wrapper
+Reutiliza `scale_agent.main.build_engine`, `scale_agent.config.load_config`,
+`scale_agent.logging_setup.setup_logging` y `scale_agent.api_server.LocalApiServer` — el único
+código específico de Windows es este wrapper
 de `pywin32` (SvcStop/SvcDoRun). Todo lo demás (models, drivers, engine, config) es 100%
 compartido con el agente Linux; no hay dos sistemas independientes.
 
@@ -27,6 +29,7 @@ import win32event
 import win32service
 import win32serviceutil
 
+from scale_agent.api_server import LocalApiServer
 from scale_agent.config import load_config
 from scale_agent.engine import ScaleEngine
 from scale_agent.logging_setup import setup_logging
@@ -75,8 +78,14 @@ class GuapanteScaleAgentService(win32serviceutil.ServiceFramework):
         self.engine = build_engine(config)
         self.engine.start()
 
+        api_server = LocalApiServer(
+            self.engine, port=config.api_port, allowed_origin=config.api_allowed_origin
+        )
+        api_server.start()
+
         win32event.WaitForSingleObject(self.stop_event, win32event.INFINITE)
 
+        api_server.stop()
         self.engine.stop()
         servicemanager.LogMsg(
             servicemanager.EVENTLOG_INFORMATION_TYPE,
