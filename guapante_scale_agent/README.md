@@ -74,6 +74,40 @@ de `ScaleDriver.connect()`, cuando se conecta a hardware real.
 pip install -r requirements.txt   # solo pyserial — no hace falta para correr los tests
 ```
 
+## Fase 7 — Windows Service
+
+`scale_agent/win_service.py` — mismo núcleo que el agente Linux (sección 24: "no desarrollar dos
+sistemas independientes"). Reutiliza `build_engine`/`load_config`/`setup_logging` tal cual —
+`models.py`, `drivers/`, `engine.py`, `config.py` son 100% compartidos. Lo único específico de
+Windows es el wrapper de `pywin32` (`ServiceFramework`, `SvcStop`/`SvcDoRun`), patrón estándar
+documentado de esa librería.
+
+**⚠️ NO VERIFICADO EN WINDOWS REAL.** Esta sesión corre en Linux — no hay forma de instalar
+`pywin32` ni de correr/probar un servicio Windows real desde aquí. El código se escribió contra la
+API pública documentada de pywin32, pero **falta la validación real en una máquina Windows** antes
+de dar esta fase por cerrada de verdad. No es lo mismo que Fases 3-6, donde todo se corrió y se
+verificó con tests reales.
+
+### Instalación (Windows, sin verificar)
+
+```powershell
+pip install -r requirements-windows.txt
+set GUAPANTE_SCALE_AGENT_CONFIG=C:\ProgramData\guapante-scale-agent\config.toml
+python scale_agent\win_service.py install
+python scale_agent\win_service.py start
+```
+
+Logs: Visor de eventos de Windows (Event Viewer → Application), vía `servicemanager`.
+
+### Diferencia real pendiente de descubrir: puertos serie en Windows
+
+Los dos drivers (`cznewton_cpb9_v1`, `moresco_hy918_v1`) no cambian — el protocolo de cada báscula
+es el mismo sin importar el sistema operativo. Lo que sí cambia es cómo el SO nombra el puerto:
+en Linux es `/dev/ttyUSBx` (confirmado, ver bitácora), en Windows es `COMx`. **No se ha hecho
+descubrimiento de hardware en Windows** — cuál `COMx` le toca a cada báscula se determina
+conectando el hardware real a la estación Windows real, siguiendo el mismo método de Fase 0-2 (no
+se inventa ni se asume un número de puerto).
+
 ## Pendiente conocido, no resuelto aquí
 
 - Signo negativo en HY918: no probado con hardware. El parser levanta `ValueError` ante cualquier

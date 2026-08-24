@@ -1,0 +1,3 @@
+# Solo para el Windows Service (Fase 7) — no aplica en Linux. Ver scale_agent/win_service.py.
+-r requirements.txt
+pywin32>=306
